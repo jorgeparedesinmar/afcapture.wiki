@@ -59,13 +59,11 @@ AfCapture al ser asíncrono se basa en el concepto de `"trabajos"` o `"jobs"`, c
 Después de haber aclarado estos conceptos iniciales podemos describir el proceso para genera y procesar un job del siguiente modo:
 
 1. Crear el job
-2. Subir archivo INE FRENTE
-3. Subir archivo INE REVERSO
-4. Subir archivo de VIDEO
-5. Subir metadatos (solo para SDK Movil)
-6. Enviar a procesar el Job
-7. Consultar estatus de job
-8. Obtener resultado del job
+2. Subir archivo INE FRENTE, INE REVERSO y VIDEO 
+3. Subir metadatos (solo para SDK Movil)
+4. Enviar a procesar el Job
+5. Consultar estatus de job
+6. Obtener resultado del job
 
 El Web Api proporciona las facilidades para realizar estas operaciones de manera muy sencilla.
 
@@ -79,13 +77,13 @@ La autentificación del Web Api de AfCapture se basa en utilizar el `header` de 
 
 Este es un ejemplo de una petición HTTP con el esquema de autentificación Bearer y Token
 
-`POST /api/v1/af_create_job HTTP/1.1`
+```
+POST /api/v1/af_create_job HTTP/1.1
+Host: <url del host>
+Content-Type: application/json
+Authorization: Bearer <token jwt>
+```
 
-`Host: <url del host>`
-
-`Content-Type: application/json`
-
-`Authorization: Bearer <token jwt>`
 
 Supongamos que Inmar Winston Data nos proporciona el siguiente URL y token
 
@@ -97,15 +95,12 @@ Token: `eyJpbnRlcm5hbF90b2tlbiI6IjVaUkZLQVpLeGdMS3d5ZEdRaWNVR29BV2J1clFLcXR`
 Entonces en todas las peticiones HTTP al Web Api tendrían enviar lo siguiente:
 
 
-
-`POST /api/v1/af_create_job HTTP/1.1`
-
-`Host: api.winstondata.com`
-
-`Content-Type: application/json`
-
-`Authorization: Bearer eyJpbnRlcm5hbF90b2tlbiI6IjVaUkZLQVpLeGdMS3d5ZEdRaWNVR29BV2J1clFLcXR`
-
+```
+POST /api/v1/af_create_job HTTP/1.1
+Host: api.winstondata.com
+Content-Type: application/json
+Authorization: Bearer eyJpbnRlcm5hbF90b2tlbiI6IjVaUkZLQVpLeGdMS3d5ZEdRaWNVR29BV2J1clFLcXR
+```
 
 **_Métodos_**
 
@@ -121,12 +116,14 @@ Es de tipo POST y requiere la autentificación mencionada previamente.
 
 Se envía JSON en el body y se esperan los siguientes parámetros:
 
-`{
+```json
+{
 	"client":"INMAR",
 	"userid":"surademo",
 	"joblocal":"F00001",
 	"jobtype":"TRASPASO"
-}`
+}
+```
 
 
 **client**: A menos que se indique lo contrario deberá ser siempre `"INMAR"`
@@ -145,11 +142,13 @@ En todo caso siempre tendremos una respuesta el detalle del proceso o error:
 
 Ejemplo de respuesta:
 
-`{
+```json
+{
     "job": "201903RJ000004",
     "result": "ok",
     "version": "1.5.6_20190305_custom"
-}`
+}
+```
 
 Todas las respuestas siempre tienen un atributo "result" que nos indica una de dos cosas: "ok" o "error"
 
@@ -159,28 +158,34 @@ Un ejemplo de un error:
 
 Una petición del siguiente modo:
 
-`{
+```json
+{
 	"client":"INMAR",
 	"userid":"surademo",
 	"joblocal":"F00001",
 	"jobtype":"DATO INVALIDO"
-}`
+}
+```
 
 nos regresará un json parecido al siguiente:
 
 
-`{
+```json
+{
     "desc": "[jobtype] incorrecto",
     "result": "error",
     "version": "1.5.6_20190305_custom"
-}`
+}
+```
 
 
 __Ejemplo de petición en java__
 
+Naturalmente esta petición y todas las posteriores pueden ser realizadas desde cualquier lenguaje de programación, en el repositorio iremos publicando ejemplos desde diversas plataformas.
+
 Utilizando el popular OkHttp 
 
-> Nota: El URL y Token son ficticios
+> Nota: El URL api.winstondata.com y Token son ficticios
 ```java
 OkHttpClient client = new OkHttpClient();
 
@@ -204,7 +209,7 @@ Response response = client.newCall(request).execute();
 
 ```
 
-_**2. Subir INE de Frente**_
+_**2. Subir INE FRENTE, INE REVERSO y VIDEO**_
 
 Una vez que tenemos creado un job podemos empezar ya a subir las imagenes utilizando el siguiente método, el cual nos va a permitir subir todos los archivos.
 
@@ -219,7 +224,52 @@ Este método es una petición form multi-part, es un post que lleva dos keys en 
 
 **datas**: Un json codificado en un string que debe llevar siempre los siguientes atributos
 
-`{"client":"INMAR","jobremoto":"201903RJ000004","joblocal":"F00001","archivo":"INE_FRENTE_0004668042.jpg","rutalocal":"","tipoDocumento":"INE FRENTE","creado":1508484583267,"jsonmax":""}`
+Estos datos se envían como cualquier otra petición multi-part. Aquí un ejemplo de la petición en HTTP
+
+```
+POST /api/v1/af_send_file HTTP/1.1
+Host: api.winstondata.com
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb
+cache-control: no-cache
+ 
+----WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="filed"; filename="/home/jparedes/temp/201812RJ000003/INE_REVERSO_0004668042.jpg
+
+<bytes del archivo>
+----WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="datas"
+
+{
+	"client": "INMAR",
+	"jobremoto": "201903RJ000004",
+	"joblocal": "F00001",
+	"archivo": "INE_REVERSO_0004668042.jpg",
+	"rutalocal": "",
+	"tipoDocumento": "INE REVERSO",
+	"creado": 1508484583267,
+	"jsonmax": ""
+}
+
+----WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+```
+
+Analizando el conjunto de datos json que se manda como `datas` y que tienen un signficado específico:
+
+
+```json
+{
+	"client": "INMAR",
+	"jobremoto": "201903RJ000004",
+	"joblocal": "F00001",
+	"archivo": "INE_FRENTE_0004668042.jpg",
+	"rutalocal": "",
+	"tipoDocumento": "INE FRENTE",
+	"creado": 1508484583267,
+	"jsonmax": ""
+}
+```
 
 **client**: A menos que se indique otra cosa debe ser siempre `"INMAR"`
 
@@ -229,12 +279,66 @@ Este método es una petición form multi-part, es un post que lleva dos keys en 
 
 **rutalocal**: Este puede ir en blanco
 
-**tipoDocumento**: Este parámetro es de los más importantes, nos indica el tipo de documento que estamo subiendo, puede ser _INE FRENTE_, INE REVERSO, VIDEO
+**tipoDocumento**: Este parámetro es de los más importantes, nos indica el tipo de documento que estamo subiendo, puede ser _INE FRENTE_, _INE REVERSO_, _VIDEO_
 
 **creado**: Fecha y hora de creación, el formato es muy sencillo, es un `long` el cual cuenta los milisegundos desde el epoch `1970-01-01T00:00:00Z`. En java es muy sencillo obtener este dato: `Calendar.getInstance().getTimeInMillis()`
 
+Como se comentó este método permite subir los 3 tipos de archivo que necesitamos para procesar en AfCapture, cada uno debe ir debidamente especificado, es decir, si subimos la fotografía con el INE de frente debemos especificar el tipo de documento "INE FRENTE".
+
+Un ejemplo en Java, utilizando OkHttp, el json puede ser construido por medio de Gson u otra herramienta de java, el ejemplo siguiente muestra una cadena "final" tal cual se envía por HTTP.
+
+```java
+OkHttpClient client = new OkHttpClient();
+
+MediaType mediaType = MediaType.parse("multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW");
+RequestBody body = RequestBody.create(mediaType, "------WebKitFormBoundary7MA4YWxkTrZu0gW\r\nContent-Disposition: form-data; name=\"filed\"; filename=\"INE_REVERSO_0004668042.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n\r\n------WebKitFormBoundary7MA4YWxkTrZu0gW\r\nContent-Disposition: form-data; name=\"datas\"\r\n\r\n{\"client\":\"INMAR\",\"jobremoto\":\"201903RJ000004\",\"joblocal\":\"F00001\",\"archivo\":\"INE_REVERSO_0004668042.jpg\",\"rutalocal\":\"\",\"tipoDocumento\":\"INE REVERSO\",\"creado\":1508484583267,\"jsonmax\":\"\"}\r\n------WebKitFormBoundary7MA4YWxkTrZu0gW--");
+Request request = new Request.Builder()
+  .url("https://api.winstondata.com/api/v1/af_send_file")
+  .post(body)
+  .addHeader("content-type", "multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW")
+  .addHeader("Content-Type", "application/x-www-form-urlencoded")
+  .addHeader("Authorization", "Bearer  eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb")
+  .addHeader("cache-control", "no-cache")
+  
+  .build();
+
+Response response = client.newCall(request).execute();
+
+```
+
+Para mayor claridad, la misma peticiṕn pero utilizando la herramienta `cURL`:
+```
+curl -X POST \
+  http://api.winstondata.com/api/v1/af_send_file \
+  -H 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  -H 'cache-control: no-cache' \
+  -H 'content-type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW' \
+  -F filed=@/home/jparedes/temp/201812RJ000004/INE_REVERSO_0004668042.jpg \
+  -F 'datas={"client":"INMAR","jobremoto":"201903RJ000004","joblocal":"F00001","archivo":"INE_REVERSO_0004668042.jpg","rutalocal":"","tipoDocumento":"INE REVERSO","creado":1508484583267,"jsonmax":""}'
 
 
+```
+
+Esta misma petición se utiliza para enviar la información de _INE REVERSO_ y _VIDEO_, cambiando solamente el nombre del archivo a enviar (_archivo_ y el tipo de documento _tipoDocumento_).
+
+Para las fotos se sugiere enviar siempre archivos `.jpg` y para el video `.mp4`, sin embargo AfCapture revisará el formato de video y si no es un video estándar  `.mp4` con codec `h264` lo convertirá previo a procesarlo de manera automática.
+
+Es muy importante conservar el jobid ("jobremoto") en todas peticiones. 
+
+Asi pues para enviar los 3 archivos debemos llamar a este método una para cada archivo.
+
+
+_**3. Subir Metadatos**_
+
+Este es un metodo que utiliza el SDK Movil para subir los datos leidos por el Live OCR al servicio de AfCapture.
+
+La funcionalidad de Live OCR del SDK Movil realiza la lectura de los datos del INE de Frente y del Reverso, los pone en un json y los devuelve al usuario. Este metodo sube este json a AfCapture para realizar el geo posicionamiento y lleva un json muy específico.
+
+Se documentará una vez liberado el SDK Móvil sin embargo no es necesario utilizarlo para obtener resultados del face y speech recognition, sin embargo si es importante saber que se tiene que invocar antes de cerrar el ciculo con el punto 4, Enviar a Procesar el Job
+
+
+_**4. Enviar a procesar el Job**_
 
 
 
