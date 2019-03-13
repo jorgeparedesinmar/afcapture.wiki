@@ -612,7 +612,7 @@ aquí una subsección:
 **plugins**: Plugins es un arreglo de objetos json del tipo  `{"name":"", "data":{}}`, este arreglo es especial ya que contiene diversas validaciones que aplica AfCapture a la foto obtenida del video.
 
 
-_Descripcion de Plugins_
+_Descripcion de Plugins de Face Recognition_
 
 Cada plugin tiene un "name", actualmente existen 3 plugins
 
@@ -678,4 +678,52 @@ Este plugin estima el género de la persona que aparece en la foto, "data" por e
 			]
 
 ```
+
+Con esto describimos el face recognition y los plugins que incluye, que conforme vaya evolucionando la herramienta se irán agregando más.
+
+**process_result.speech**: Contiene el resultado específico del speech tambien con varios campos de resultado
+
+
+**gender_audio**: Contiene la estimación del género detectado en el audio de la persona que habla
+
+**meta**: contiene varios campos relativos a la extracción de datos conforme al protocolo de registro o traspaso.
+Además el campo "SIMILARITY" dentro de "meta" informa de la probabilidad de apego al protocolo y el campo 
+"CUMPLE_PROTOCOLO" indica si la persona cumplió con decir el protocolo o no.
+El resto de campos dentro de "meta" es muy claro el significado.
+
+**transcript**: La transcripción completa del audio
+
+```json
+
+              "speech": {
+			"gender_audio": "female",
+			"meta": {
+				"ARCHIVO": "NONE",
+				"CLIENTE_APELLIDO_MATERNO": "CASTILLO",
+				"CLIENTE_APELLIDO_PATERNO": "TORRES",
+				"CLIENTE_NOMBRE": "JOYCE ALEJANDRA",
+				"CLIENTE_TELEFONO": "8116607649",
+				"CUMPLE_PROTOCOLO": "SI",
+				"PROMOTOR_APELLIDO_MATERNO": "",
+				"PROMOTOR_APELLIDO_PATERNO": "GUTIÉRREZ",
+				"PROMOTOR_NAP": "1234567891",
+				"PROMOTOR_NOMBRE": "FERNANDO",
+				"SIMILARITY": "0.7954546",
+				"VARIABLE": ""
+			},
+			"transcript": "Joyce Alejandra Torres Castillo con número de teléfono 81 1660 7649 manifiesto Qué es mi voluntad registrar mi cuenta individual en Banorte entrega de la documentación correspondiente al agente promotor Fernando Gutiérrez con número 1234 5678 91 kilo una explicación detallada de las implicaciones del Rey "
+		}
+
+```
+
+Esta petición también es susceptible a devolver algún error, se debe vigilar el HTTP 200 el cual significará siempre que se ha devuelto un resultado o 400, 401, 403, 500 un error. Siempre tendremos tambien "desc" que en caso de un error nos informará del problema.
+
+# Importante
+
+No olvidar que toda petición requiere autenfiticación con Bearer
+Se proporcionará el URL en donde se podrán hacer pruebas por otro medio
+
+
+
+
 
