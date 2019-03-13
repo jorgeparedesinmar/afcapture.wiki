@@ -200,7 +200,4 @@ Utilizando el popular OkHttp
   `.addHeader("cache-control", "no-cache")`
   `.build();`
 
-`Response response = client.newCall(request).execute(); 
-
-
-`
+`Response response = client.newCall(request).execute();`
