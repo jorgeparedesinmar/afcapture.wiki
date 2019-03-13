@@ -227,7 +227,7 @@ Este método es una petición form multi-part, es un post que lleva dos keys en 
 
 **rutalocal**: Este puede ir en blanco
 
-**tipoDocumento: Este parámetro es de los más importantes, nos indica el tipo de documento que estamo subiendo, puede ser _INE FRENTE_, INE REVERSO, VIDEO
+**tipoDocumento**: Este parámetro es de los más importantes, nos indica el tipo de documento que estamo subiendo, puede ser _INE FRENTE_, INE REVERSO, VIDEO
 
 **creado**: Fecha y hora de creación, el formato es muy sencillo, es un `long` el cual cuenta los milisegundos desde el epoch `1970-01-01T00:00:00Z`. En java es muy sencillo obtener este dato: `Calendar.getInstance().getTimeInMillis()`
 
