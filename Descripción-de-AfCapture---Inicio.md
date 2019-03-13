@@ -334,6 +334,30 @@ __Respuesta__
 Este método igual que el anterior devuelve una respuesta indicando si la petición fue exitosa o no
 
 
+La respuesta es muy sencilla, igual un json.
+```json
+{
+    "result": "ok",
+    "version": "1.5.6_20190305_custom"
+}
+```
+
+**result**: devuelve "ok" si se envió correctamente o "error" en caso de que algo falló.
+
+En caso de error, también aparece un atributo "desc" en el json indicando el origen del mismo, como ejemplo una petición con un error en el formado del json de "datas".
+
+```json
+{
+    "desc": "error recibiendo datos de archivo [filed] o json [datas], verifique que su json [datas] este bien formado, recuerde que se espera una peticion multipart/form-data",
+    "result": "error",
+    "version": "1.5.6_20190305_custom"
+}
+```
+
+Del mismo modo, todas la peticiones con código de respuesta HTTP 200 son un proceso correcto y cualquier otra cosa, 400,403, 404 representan un error que siempre incluirá un json.
+
+
+
 _**3. Subir Metadatos**_
 
 Este es un metodo que utiliza el SDK Movil para subir los datos leidos por el Live OCR al servicio de AfCapture.
@@ -363,3 +387,295 @@ Como ya hemos enviado toda la información necesaria para el proceso este métod
 ```
 **client**: Igual que las peticiones anteriores debe ser `"INMAR"` a menos que se indique otra cosa
 **jobremoto**: Es el número de job que queremos mandar a procesamiento y del cual ya hemos enviado toda la información y archivos
+
+El ejectutar este método representa 2 cosas.
+
+1. Ya hemos mandado todos los documentos que necesitábamos mandar
+2. Estamos listos para que el job sea procesado en la nube
+
+Cuando lo ejecutamos mandamos el job a un pool de procesos que realizan la operación integral utilizando todos los archivos que fueron enviados.
+
+__Respuesta__
+
+Este método igual que el anterior devuelve una respuesta indicando si la petición fue exitosa o no.
+
+El ejecutar este método significa que ya lo mandamos a procesar, sin embargo el resultado lo obtendremos consultando otro método. Esta es una respuesta típica de este método:
+
+```json
+{
+    "result": "ok",
+    "version": "1.5.6_20190305_custom"
+}
+```
+
+Igual que otras respuestas anteriores el método nos devuelve -"result"_ con un _"ok"_ o un _"error"_ además de que también se utilizan los códigos de respuesta de HTTT, 200 es que todo corrió correctamente, o 400,401,403, 500 en caso de error. En todo caso siempre devolverá un json con el atributo "desc" donde indica mayor detalle del error
+
+
+_**5. Consultar estatus de job**_
+
+Una vez que terminamos un job y lo mandamos a procesar podemos estar consultando el estatus del mismo para saber si los resultados ya están listos.
+
+Una de las mejoras a corto plazo (finales marzo/2019) es agregarle un _webhook_ como parámetro en el envío a procesar del job, de este modo AfCapture lanzará una petición al _webhook_ que se proporcione cuando el proceso haya terminado. Normalmente un _webhook_ es una url con cierto formato, en este caso se piensa utilizar nada mas como parámetros GET el _"jobremoto"_ y el _"client"_.
+
+Adicional a esto también se agregará un correo electrónico a donde se enviará un mensaje avisando de la terminación del proceso.
+
+El proceso no tarda mas de 1 minuto en terminar.
+
+
+`/api/v1/af_get_jobestatus/<client>/<job>`
+
+Es de tipo GET y requiere la autentificación mencionada previamente.
+
+En este caso el método requiere que en el URL se conforme la petición, por ejemplo, si queremos solicitar el estatus del job _201903RJ000004_ entonces mandariamos una petición como la siguiente:
+
+`/api/v1/af_get_jobestatus/INMAR/201903RJ000004`
+
+Poniendo el URL completo y tomando como ejemplo el URL ficticio api.winstondata.com
+
+`https://api.winstondata.com/api/v1/af_get_jobestatus/INMAR/201903RJ000004`
+
+Tenemos entonces una solicitud GET, sin olvidar que es necesario enviar los _"header"_ necesarios para la autentifcación con el Bearer y el token.
+
+Ejemplo de solicitud para obtener el estatus de un job en Java:
+
+```java 
+OkHttpClient client = new OkHttpClient();
+
+Request request = new Request.Builder()
+  .url("https://api.winstondata.com/api/v1/af_get_jobestatus/INMAR/201903RJ000004")
+  .get()
+  .addHeader("Authorization", "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb")
+  .addHeader("cache-control", "no-cache")
+  .build();
+
+Response response = client.newCall(request).execute();
+
+```
+
+Obtendremos como respuesta un json, con el estatus del job:
+
+```json
+{
+    "data": {
+        "desc": "TERMINADO",
+        "estatus": 6000    
+     },
+    "result": "ok",
+    "version": "1.5.6_20190305_custom"
+}
+```
+
+**result**: Nuevamente, si este viene con un "ok" significa que existen datos a utilizar en el atributo "data". En caso de error tendremos el ya descrito "desc" con la descripción del error
+**data**: _estatus_ Este código es el más importante ya que es el que determina si ya podremos obtener el resultado del proceso o no, _desc_ es la descripción legible del estatus
+
+Estos son los posibles estatus que se pueden recibir.
+```
+0       RECIBIENDO 
+
+5003    RECIBIDO 
+
+5010    PROCESANDO 
+
+5015    ERROR AL PROCESAR 
+
+6000    TERMINADO
+```
+
+Igual que los otros métodos, un resultado HTTP 200 significa que tenemos datos ok y cualquier otro que existió algún error en el proceso.
+
+
+_**6. Obtener resultado del job**_
+
+El ultimo método es el que nos permite obtener el json con el resultado del proceso.
+Este solo se debe ejecutar una vez que el estatus del job nos de como resultado 6000, de otro modo devolverá un error.
+
+La petición es muy similar a la de consulta de estatus
+
+`/api/v1/af_get_jobestatus/<client>/<job>`
+
+Es un GET y no debemos olvidar el metodo de autentificaión definido previamente con el Bearer y token.
+
+Retomando el ejemplo de consulta de estatus, obtenemos el resultado del job _"201903RJ000004"_:
+
+`/api/v1/af_get_jobresult/INMAR/201903RJ000004`
+
+
+Ejemplo en Java:
+
+```java
+OkHttpClient client = new OkHttpClient();
+
+Request request = new Request.Builder()
+  .url("http://spiceml1.azurewebsites.net/api/v1/af_get_jobresult/INMAR/201903RJ000004")
+  .get()
+  .addHeader("Authorization", "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb")
+  .addHeader("cache-control", "no-cache")
+  .build();
+
+Response response = client.newCall(request).execute();
+
+```
+
+
+Obtenemos como respuesta un json:
+
+```json
+{
+        "result": "ok",
+	"version": "1.5.6_20190305_custom",	  
+	"process_result": {
+		"face_recognition": {
+			"confidence": 92.26137438455265,
+			"docs": "ine vs video frame",
+			"ine_face": "https://afcapture.blob.core.windows.net/jobs/201903RJ000004/INE_FRENTE_0004668042.jpg.face.jpg?se=2019-03-14T22%3A25%3A39Z&sp=r&sv=2018-03-28&sr=b&sig=eQmOTtvtwMtCPxVq3kkp9ZOLzpguCFOneYZ8SdXTRoY%3D",
+			"match": true,
+			"plugins": [{
+					"data": {
+						"acc_pred": 80.6567611694336,
+						"label_pred": "no cap"
+					},
+					"name": "cap"
+				},
+				{
+					"data": {
+						"pred": true
+					},
+					"name": "open_eyes"
+				},
+				{
+					"data": {
+						"acc_pred": 99.02105331420898,
+						"label_pred": "no eyeglasses"
+					},
+					"name": "eyeglasses"
+				},
+				{
+					"data": {
+						"gender": "Female"
+					},
+					"name": "gender_age"
+				}
+			],
+			"video_face": "https://afcapture.blob.core.windows.net/jobs/201903RJ000004/R_0004668042_20181204_142508.mp4.jpg?se=2019-03-14T22%3A25%3A39Z&sp=r&sv=2018-03-28&sr=b&sig=7Vi0vXCXf7XLn7NuEyscyxif2kpFkkBjnmRoaorWmWg%3D"
+		},
+		"speech": {
+			"gender_audio": "female",
+			"meta": {
+				"ARCHIVO": "NONE",
+				"CLIENTE_APELLIDO_MATERNO": "CASTILLO",
+				"CLIENTE_APELLIDO_PATERNO": "TORRES",
+				"CLIENTE_NOMBRE": "JOYCE ALEJANDRA",
+				"CLIENTE_TELEFONO": "8116607649",
+				"CUMPLE_PROTOCOLO": "SI",
+				"PROMOTOR_APELLIDO_MATERNO": "",
+				"PROMOTOR_APELLIDO_PATERNO": "GUTIÉRREZ",
+				"PROMOTOR_NAP": "1234567891",
+				"PROMOTOR_NOMBRE": "FERNANDO",
+				"SIMILARITY": "0.7954546",
+				"VARIABLE": ""
+			},
+			"transcript": "Joyce Alejandra Torres Castillo con número de teléfono 81 1660 7649 manifiesto Qué es mi voluntad registrar mi cuenta individual en Banorte entrega de la documentación correspondiente al agente promotor Fernando Gutiérrez con número 1234 5678 91 kilo una explicación detallada de las implicaciones del Rey "
+		}
+	}	
+}
+
+```
+
+Este json es muy interesante el analizarlo y aparecen diferentes secciones.
+
+**result**:  Igual que en todos los casos este puede ser "ok" o "error"
+**process_result**: Contiene el resultado del proceso, tanto en face recognition como en speech
+
+
+***
+
+**process_result.face_recognition**: Contiene el resultado específico del face recognition
+
+aquí una subsección:
+
+```json
+"face_recognition": {
+	"confidence": 92.26137438455265,
+	"docs": "ine vs video frame",
+	"ine_face": "https://afcapture.blob.core.windows.net/jobs/201903RJ000004/INE_FRENTE_0004668042.jpg.face.jpg?se=2019-03-14T22%3A25%3A39Z&sp=r&sv=2018-03-28&sr=b&sig=eQmOTtvtwMtCPxVq3kkp9ZOLzpguCFOneYZ8SdXTRoY%3D",
+	"match": true,
+        "video_face": "https://afcapture.blob.core.windows.net/jobs/201903RJ000004/R_0004668042_20181204_142508.mp4.jpg?se=2019-03-14T22%3A25%3A39Z&sp=r&sv=2018-03-28&sr=b&sig=7Vi0vXCXf7XLn7NuEyscyxif2kpFkkBjnmRoaorWmWg%3D",
+
+        "plugins": [{}]
+       ........
+
+```
+**face_recognition.confidence**: Significa el grado de confianza en el "parecido" de los rostros del INE vs rostro obtenido del video. Si este campo es mayor o igual a 90.00 entonces se toma como un "match".
+**docs**: Solo es un indicador de qué fue lo que comparó, para este producto en específico no cambia
+**ine_face**: Contiene el URL donde se puede descargar la foto frontal estandarizada del INE que se utilizó para el face recognition.
+**video_face**: Contiene el URl donde se puede descargar la foto frontal estandarizada del video que se utilizó para el face recognition
+**plugins**: Plugins es un arreglo de objetos json del tipo  `{"name":"", "data":{}}`, este arreglo es especial ya que contiene diversas validaciones que aplica AfCapture a la foto obtenida del video.
+
+
+_Descripcion de Plugins_
+
+Cada plugin tiene un "name", actualmente existen 3 plugins
+
+* Detección de gorra "name"="cap"
+* Detección de lentes "name"="eyeglasses"
+* Detección de ojos abiertos "name"="open_eyes"
+* Estimación del género de la persona "name"="gender_age"
+
+_Plugin "cap"_
+
+Este plugin tiene en "data" el resultado del analisis:
+
+**"label_pred"**: Determina el resultado del análisis de la gorra, puede ser "cap" o "no cap"
+
+**"acc_pred"**: Determina la probabilidad  de que la estimación de "label_pred" sea cierta
+
+_Plugin "open_eyes"_
+
+Este plugin solo determina si los ojos están o no abiertos
+
+"data" solo contiene un resultado "pred" y este es solo `true` o `false`
+
+_Plugin "eyeglasses"_
+
+Este plugin determina si la persona tiene o no lentes en la foto
+
+**"label_pred"**: Determina el resultado del análisis de los lentes, puede ser "eyeglasses" o "no eyeglasses"
+
+**"acc_pred"**: Determina la probabilidad de que la estimación de "label_pred" sea cierta
+
+_Plugin "gender_age"_
+
+Este plugin estima el género de la persona que aparece en la foto, "data" por el momento solo tiene "gender" que puede ser "Female" o "Male".
+
+
+```json
+                             "plugins": [{
+					"data": {
+						"acc_pred": 80.6567611694336,
+						"label_pred": "no cap"
+					},
+					"name": "cap"
+				},
+				{
+					"data": {
+						"pred": true
+					},
+					"name": "open_eyes"
+				},
+				{
+					"data": {
+						"acc_pred": 99.02105331420898,
+						"label_pred": "no eyeglasses"
+					},
+					"name": "eyeglasses"
+				},
+				{
+					"data": {
+						"gender": "Female"
+					},
+					"name": "gender_age"
+				}
+			]
+
+```
+
