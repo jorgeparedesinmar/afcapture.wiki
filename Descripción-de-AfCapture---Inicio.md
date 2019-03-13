@@ -200,4 +200,39 @@ Utilizando el popular OkHttp
   `.addHeader("cache-control", "no-cache")`
   `.build();`
 
-`Response response = client.newCall(request).execute();`
+`Response response = client.newCall(request).execute();
+
+_**2. Subir INE de Frente**_
+
+Una vez que tenemos creado un job podemos empezar ya a subir las imagenes utilizando el siguiente método, el cual nos va a permitir subir todos los archivos.
+
+Lo único que hay que cuidar es el Nombre del Archivo y el Tipo de Documento que estamos mandando.
+
+Este método es una petición form multi-part, es un post que lleva dos keys en el multipart, una corresponde al json que identifica plenamente al archivo y la otra es el contenido del archivo.
+
+
+`/api/v1/af_send_file`
+
+**filed**: El contenido del archivo identificado con este key
+
+**datas**: Un json codificado en un string que debe llevar siempre los siguientes atributos
+
+`{"client":"INMAR","jobremoto":"201903RJ000004","joblocal":"F00001","archivo":"INE_FRENTE_0004668042.jpg","rutalocal":"","tipoDocumento":"INE FRENTE","creado":1508484583267,"jsonmax":""}`
+
+**client**: A menos que se indique otra cosa debe ser siempre `"INMAR"`
+
+**joblocal**: El identificar local, igual que el que se utiliza en la creación del job
+
+**archivo**: El Nombre del archivo que se está mandando
+
+**rutalocal**: Este puede ir en blanco
+
+**tipoDocumento: Este parámetro es de los más importantes, nos indica el tipo de documento que estamo subiendo, puede ser _INE FRENTE_, INE REVERSO, VIDEO
+
+**creado**: Fecha y hora de creación, el formato es muy sencillo, es un `long` el cual cuenta los milisegundos desde el epoch `1970-01-01T00:00:00Z`. En java es muy sencillo obtener este dato: `Calendar.getInstance().getTimeInMillis()`
+
+
+
+
+
+
