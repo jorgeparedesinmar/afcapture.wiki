@@ -181,26 +181,28 @@ __Ejemplo de petición en java__
 Utilizando el popular OkHttp 
 
 > Nota: El URL y Token son ficticios
+```java
+OkHttpClient client = new OkHttpClient();
 
-` OkHttpClient client = new OkHttpClient();`
+MediaType mediaType = MediaType.parse("application/json");
 
-`MediaType mediaType = MediaType.parse("application/json");`
+RequestBody body = RequestBody.create(mediaType, "\n{\n\t\"client\":\"INMAR\",\n\t\"userid\":\"surademo\",\n\t\"joblocal\":\"F00001\",\n\t\"jobtype\":\"TRASPASO\"\n}");
 
-`RequestBody body = RequestBody.create(mediaType, "\n{\n\t\"client\":\"INMAR\",\n\t\"userid\":\"surademo\",\n\t\"joblocal\":\"F00001\",\n\t\"jobtype\":\"TRASPASO\"\n}");`
+Request request = new Request.Builder()
+  .url("https://api.winstondata.com/api/v1/af_create_job")
 
-`Request request = new Request.Builder()`
-  `.url("https://api.winstondata.com/api/v1/af_create_job")`
+  .post(body)
 
-  `.post(body)`
+  .addHeader("Content-Type", "application/json")
 
-  `.addHeader("Content-Type", "application/json")`
+  .addHeader("Authorization", "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb")
 
-  `.addHeader("Authorization", "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb")`
+  .addHeader("cache-control", "no-cache")
+  .build();
 
-  `.addHeader("cache-control", "no-cache")`
-  `.build();`
+Response response = client.newCall(request).execute();
 
-`Response response = client.newCall(request).execute();
+```
 
 _**2. Subir INE de Frente**_
 
