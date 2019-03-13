@@ -329,6 +329,11 @@ Es muy importante conservar el jobid ("jobremoto") en todas peticiones.
 Asi pues para enviar los 3 archivos debemos llamar a este método una para cada archivo.
 
 
+__Respuesta__
+
+Este método igual que el anterior devuelve una respuesta indicando si la petición fue exitosa o no
+
+
 _**3. Subir Metadatos**_
 
 Este es un metodo que utiliza el SDK Movil para subir los datos leidos por el Live OCR al servicio de AfCapture.
@@ -340,5 +345,21 @@ Se documentará una vez liberado el SDK Móvil sin embargo no es necesario utili
 
 _**4. Enviar a procesar el Job**_
 
+Cuando terminamos de enviar tanto los archivos como metadatos (en caso de aplicar) lo unico que hay que hacer para finalmente indicarle al Web Api que ya puede procesar el job es invocar al siguiente método:
 
+`/api/v1/af_process_job`
 
+Es de tipo POST y requiere la autentificación mencionada previamente.
+
+Como ya hemos enviado toda la información necesaria para el proceso este método solo requiere dos parámetros en forma de json
+
+```json
+{
+	
+	"client":"INMAR",
+	"jobremoto":"201903RJ000004"
+	
+}
+```
+**client**: Igual que las peticiones anteriores debe ser `"INMAR"` a menos que se indique otra cosa
+**jobremoto**: Es el número de job que queremos mandar a procesamiento y del cual ya hemos enviado toda la información y archivos
