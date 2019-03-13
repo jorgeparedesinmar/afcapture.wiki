@@ -7,4 +7,200 @@ AfCapture es un proceso asíncrono que recibe al menos tres archivos, los analiz
 ## Propósito
 El propósito es recibir las fotografías de la credencial INE, por el frente y reverso, así como un video donde aparezca al menos una persona hablando y mencionando el _protocolo_ de _registro_ o traspaso del Afore.
 
+AfCapture realizará las siguientes operaciones en la nube:
 
+1. Realiza la transcripción del audio del protocolo de _registro_ o _traspaso_ a texto, el audio lo toma del video
+2. Extrae los elementos de información como el nombre del cliente, teléfono, promotor, etc.
+3. Valida el apego al protocolo
+4. Estima el género de la voz de la persona que habla utilizando un modelo de Machine Learning
+5. Detecta y obtiene el rostro estandarizado de la credencial de elector, de la foto de frente de la misma
+6. Obtiene un frame del video donde se pueda apreciar la persona con los ojos abiertos
+7. Estima con modelos de Deep learning si el rostro encontrado tiene gorra y/o lentes
+8. Estima con modelo de Deep Learning el género del rostro detectado en el video
+9. Realiza la comparación del rostro del INE vs rostro de Video, determina si es la misma persona  o no utilizando modelos de Deep Learning
+10. Devuelve las fotos estandarizadas del rostro encontrado en INE y en video (URL a archivos `jpg`)
+
+
+***
+
+Utilizando el SDK Móvil AfCapture hace OCR en vivo sobre la credencial del INE, frente y reverso, obtiene los datos de la credencial y los envia al servicio web de AfCapture en donde ocurre lo siguiente:
+
+1. Se realiza la estimación de la geocodificación de la dirección obtenida del INE (latitud y longitud)
+2. Se obtiene el nivel socioeconómico del polígono determinado así como otros datos de índole geoestadística
+3. Se genera un código QR con la geoposición obtenida
+
+
+
+## Elementos
+
+AfCapture consta de dos elementos que pueden ser utilizados juntos o por separado
+
+* Web Api
+* SDK Móvil Android
+
+El Web Api requiere credenciales de acceso, a su vez el SDK Móvil también utiliza las mismas credenciales pues 
+para operar utiliza el mismo Web Api.
+
+Usted recibirá un `token` y un `userid` los cuales tendrá que utilizar para realizar todas las peticiones al Web Api y autenticarse como usuario válido.
+
+## Descripción general
+
+### Web Api
+
+AfCapture al ser asíncrono se basa en el concepto de `"trabajos"` o `"jobs"`, cada `"job"` tiene un identificador al cual llamaremos simplemente `"jobid"` en lo sucesivo
+
+* Un job identifica un grupo de archivos que corresponden a la información de una misma persona, es decir, un job tendrá varios documentos, como por ejemplo _INE FRENTE_, _INE REVERSO_, _VIDEO_ o _METADATOS_.
+
+* Un job puede ser de un tipo de trámite _registro_ o _traspaso_
+
+* Un job tiene un estatus de procesamiento y tambien un resultado del proceso
+
+
+Después de haber aclarado estos conceptos iniciales podemos describir el proceso para genera y procesar un job del siguiente modo:
+
+1. Crear el job
+2. Subir archivo INE FRENTE
+3. Subir archivo INE REVERSO
+4. Subir archivo de VIDEO
+5. Subir metadatos (solo para SDK Movil)
+6. Enviar a procesar el Job
+7. Consultar estatus de job
+8. Obtener resultado del job
+
+El Web Api proporciona las facilidades para realizar estas operaciones de manera muy sencilla.
+
+### End-points y Métodos del Web Api
+
+**_Información previa_**
+
+Para efectos de poder utilizar estos métodos en un ambiente de pruebas Inmar Winston Data le debe proporcionar tanto los end-points (url) para sus pruebas así como el token y userid que deberá utilizar.
+
+La autentificación del Web Api de AfCapture se basa en utilizar el `header` de todas las peticiones HTTP con un `bearer` el cual contendrá el `token` que se le proporcionará.
+
+Este es un ejemplo de una petición HTTP con el esquema de autentificación Bearer y Token
+
+`POST /api/v1/af_create_job HTTP/1.1`
+
+`Host: <url del host>`
+
+`Content-Type: application/json`
+
+`Authorization: Bearer <token jwt>`
+
+Supongamos que Inmar Winston Data nos proporciona el siguiente URL y token
+
+URL: `api.winstondata.com`
+
+Token: `eyJpbnRlcm5hbF90b2tlbiI6IjVaUkZLQVpLeGdMS3d5ZEdRaWNVR29BV2J1clFLcXR`
+
+
+Entonces en todas las peticiones HTTP al Web Api tendrían enviar lo siguiente:
+
+
+
+`POST /api/v1/af_create_job HTTP/1.1`
+
+`Host: api.winstondata.com`
+
+`Content-Type: application/json`
+
+`Authorization: Bearer eyJpbnRlcm5hbF90b2tlbiI6IjVaUkZLQVpLeGdMS3d5ZEdRaWNVR29BV2J1clFLcXR`
+
+
+**_Métodos_**
+
+Habiendo visto el cómo nos vamos a autenticar en cada petición ahora regresaremos al tema principal que es llamar a los métodos que permitirán crear un job, enviar archivos, procesarlos y obtener el resultado final del proceso.
+
+_**1. Crear un Job**_
+
+El primer paso será crear un Job, pedirle al Web Api que nos genere un identificador para un nuevo trabajo que enviaremos.
+
+`/api/v1/af_create_job`
+
+Es de tipo POST y requiere la autentificación mencionada previamente.
+
+Se envía JSON en el body y se esperan los siguientes parámetros:
+
+`{
+	"client":"INMAR",
+	"userid":"surademo",
+	"joblocal":"F00001",
+	"jobtype":"TRASPASO"
+}`
+
+
+**client**: A menos que se indique lo contrario deberá ser siempre `"INMAR"`
+
+**userid**: Este dato lo compartirá Inmar Winston Data
+
+**joblocal**: Un número identificador "local" que le permita relacionar el jobid que devuelva AfCapture con el trámite en si mismo, puede ser un folio de trámite, un CURP, etc.
+
+**jobtype**: Solo puede ser `TRASPASO` o `REGISTRO` dependiendo del tipo de proceso que estemos iniciando
+
+__Respuesta__
+
+El Método devuelve JSON. Estar atento de los códigos de retorno HTTP, un 200 estándar es que el proceso se ejecutó bien y que existe una respuesta, puede exitir otros códios de error como 400, 403, 404 o 500. Todos estos indican que ocurrió un error al procesar la petición.
+
+En todo caso siempre tendremos una respuesta el detalle del proceso o error:
+
+Ejemplo de respuesta:
+
+`{
+    "job": "201903RJ000004",
+    "result": "ok",
+    "version": "1.5.6_20190305_custom"
+}`
+
+Todas las respuestas siempre tienen un atributo "result" que nos indica una de dos cosas: "ok" o "error"
+
+En este caso un "ok" nos indica que existirá un atributo "job" el cual AfCapture nos está devolviendo. Este "job" se debe guardar porque se utilizará para enviar los archivos y para terminar el proceso. Es nuestra guía e identificador para toda petición posterior junto con "client".
+
+Un ejemplo de un error:
+
+Una petición del siguiente modo:
+
+`{
+	"client":"INMAR",
+	"userid":"surademo",
+	"joblocal":"F00001",
+	"jobtype":"DATO INVALIDO"
+}`
+
+nos regresará un json parecido al siguiente:
+
+
+`{
+    "desc": "[jobtype] incorrecto",
+    "result": "error",
+    "version": "1.5.6_20190305_custom"
+}`
+
+
+__Ejemplo de petición en java__
+
+Utilizando el popular OkHttp 
+
+> Nota: El URL y Token son ficticios
+
+` OkHttpClient client = new OkHttpClient();`
+
+`MediaType mediaType = MediaType.parse("application/json");`
+
+`RequestBody body = RequestBody.create(mediaType, "\n{\n\t\"client\":\"INMAR\",\n\t\"userid\":\"surademo\",\n\t\"joblocal\":\"F00001\",\n\t\"jobtype\":\"TRASPASO\"\n}");`
+
+`Request request = new Request.Builder()`
+  `.url("https://api.winstondata.com/api/v1/af_create_job")`
+
+  `.post(body)`
+
+  `.addHeader("Content-Type", "application/json")`
+
+  `.addHeader("Authorization", "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpbnRlcm5hb")`
+
+  `.addHeader("cache-control", "no-cache")`
+  `.build();`
+
+`Response response = client.newCall(request).execute(); 
+
+
+`
